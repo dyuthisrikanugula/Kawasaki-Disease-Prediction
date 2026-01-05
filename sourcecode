@@ -1,0 +1,63 @@
+# Step 1: Install XGBoost if not already installed (run only once)
+# !pip install xgboost
+
+# Step 2: Import Required Libraries
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import LabelEncoder, StandardScaler
+from sklearn.metrics import classification_report, confusion_matrix, accuracy_score
+import xgboost as xgb
+
+# Step 3: Load Dataset
+df = pd.read_csv(r"C:\Users\manas\OneDrive\Desktop\kawasaki_disease_dataset.csv")
+
+# Step 4: Show column names for verification
+print("✅ Available columns in the dataset:")
+print(df.columns.tolist())
+
+# Step 5: Drop irrelevant columns
+df = df.drop(['Patient ID', 'Date of Diagnosis'], axis=1)
+
+# Step 6: Drop rows with missing values (optional: you can fill instead)
+df = df.dropna()
+
+# Step 7: Encode categorical columns
+label_encoders = {}
+for col in df.select_dtypes(include=['object']).columns:
+    le = LabelEncoder()
+    df[col] = le.fit_transform(df[col])
+    label_encoders[col] = le
+
+# Step 8: Define Features (X) and Target (y)
+target_column = 'Complications'
+
+X = df.drop(target_column, axis=1)
+y = df[target_column]
+
+# Step 9: Train-Test Split
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+# Step 10: Feature Scaling
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+# Step 11: Train XGBoost Model (Clean version, no warnings)
+model = xgb.XGBClassifier(eval_metric='logloss')
+model.fit(X_train, y_train)
+
+# Step 12: Evaluate the Modela
+y_pred = model.predict(X_test)
+
+print("\n✅ Accuracy Score:", accuracy_score(y_test, y_pred))
+print("\n📄 Classification Report:\n", classification_report(y_test, y_pred))
+print("\n📊 Confusion Matrix:\n", confusion_matrix(y_test, y_pred))
+
+# Step 13: Plot Feature Importance
+xgb.plot_importance(model)
+plt.title("Feature Importance")
+plt.tight_layout()
+plt.show()
